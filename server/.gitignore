@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# .env is tracked (team defaults); private overrides:
+.env.local
+.env.*.local
+# .env.australia is gitignored
+.env.australia
+.env

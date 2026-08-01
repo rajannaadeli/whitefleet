@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    font-family: PlusJakartaSans_400Regular;
+  }
+}
+
+/*
+ * ============================================================================
+ * DESIGN TOKENS — single source of truth for color.
+ * ============================================================================
+ * These are PLACEHOLDER values: a high-contrast, glanceable, field-worker
+ * palette chosen for outdoor/sunlight legibility. When the web app's real
+ * design tokens are supplied, REPLACE THE HSL VALUES BELOW — that is the only
+ * file you should need to touch. tailwind.config.js maps these vars to
+ * semantic class names (bg-surface, text-primary, bg-brand, ...). Components
+ * must use those class names, never raw colors.
+ *
+ * Values are space-separated HSL channels so tailwind can wrap them in
+ * hsl(var(--token)) and apply opacity modifiers.
+ * ============================================================================
+ */
+
+:root {
+  /* base canvas + surfaces */
+  --background: 210 20% 98%; /* app canvas */
+  --surface: 0 0% 100%; /* cards, sheets */
+  --surface-elevated: 0 0% 100%; /* raised cards (paired with shadow) */
+
+  /* text */
+  --text-primary: 222 47% 11%; /* near-black, primary copy */
+  --text-muted: 215 16% 42%; /* secondary copy, captions */
+
+  /* lines */
+  --border: 214 20% 88%;
+
+  /* brand — strong, saturated, high-contrast */
+  --brand: 222 89% 53%;
+  --brand-foreground: 0 0% 100%;
+
+  /* status */
+  --success: 142 71% 38%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 48%;
+  --warning-foreground: 222 47% 11%;
+  --danger: 0 75% 50%;
+  --danger-foreground: 0 0% 100%;
+
+  /* radii */
+  --radius: 14px;
+
+  /* ── shadcn / React Native Reusables token set ──────────────────────────
+   * RNR components reference these names. Values intentionally reuse the
+   * palette above so the two vocabularies stay visually identical. */
+  --foreground: 222 47% 11%; /* == text-primary */
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 222 89% 53%; /* == brand */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 20% 94%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 20% 94%; /* muted SURFACE (text uses --muted-foreground) */
+  --muted-foreground: 215 16% 42%; /* == text-muted */
+  --accent: 210 20% 94%;
+  --accent-foreground: 222 47% 11%;
+  --destructive: 0 75% 50%; /* == danger */
+  --destructive-foreground: 0 0% 100%;
+  --input: 214 20% 88%; /* == border */
+  --ring: 222 89% 53%;
+
+  /* Optical-glass bevel: bright edge highlight + dark inner shadow.
+   * Used by .inset-* classes to fake refractive thickness on glass surfaces. */
+  --highlight: 0 0% 100%;
+  --shadow: 0 0% 0%;
+}
+
+.dark:root,
+.dark {
+  --background: 222 30% 7%;
+  --surface: 222 24% 11%;
+  --surface-elevated: 222 20% 15%;
+
+  --text-primary: 210 20% 98%;
+  --text-muted: 215 16% 65%;
+
+  --border: 222 18% 22%;
+
+  --brand: 217 91% 60%;
+  --brand-foreground: 222 47% 11%;
+
+  --success: 142 65% 45%;
+  --success-foreground: 0 0% 100%;
+  --warning: 38 92% 55%;
+  --warning-foreground: 222 47% 11%;
+  --danger: 0 72% 58%;
+  --danger-foreground: 0 0% 100%;
+
+  /* shadcn / RNR token set (dark) */
+  --foreground: 210 20% 98%;
+  --card: 222 24% 11%;
+  --card-foreground: 210 20% 98%;
+  --popover: 222 20% 15%;
+  --popover-foreground: 210 20% 98%;
+  --primary: 217 91% 60%;
+  --primary-foreground: 222 47% 11%;
+  --secondary: 222 18% 20%;
+  --secondary-foreground: 210 20% 98%;
+  --muted: 222 18% 20%;
+  --muted-foreground: 215 16% 65%;
+  --accent: 222 18% 20%;
+  --accent-foreground: 210 20% 98%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 222 18% 22%;
+  --ring: 217 91% 60%;
+}
+
+
+.inset-md {
+  box-shadow: inset -2px -2px 1px -3.25px hsl(var(--highlight) / 0.99), inset -1px -1px 0.75px -0.75px hsl(var(--highlight) / 0.4), inset -1px -1px 0.25px hsl(var(--highlight) / 0.1), inset 0.75px 0.75px 1px -0.25px hsl(var(--shadow) / 0.1), inset 0.25px 0.25px 1.25px hsl(var(--shadow) / 0.2), inset 1.25px 1.25px 2px hsl(var(--shadow) / 0.2), inset 2px 2px 16px -8px hsl(var(--shadow) / 0.25);
+}
+
+/* Thicker bevel for larger glass surfaces (the nav pill) — more visible edge
+ * thickness, brighter top-left rim, deeper inner shadow. */
+.inset-lg {
+  box-shadow: inset -3px -3px 2px -5px hsl(var(--highlight) / 0.99), inset -2px -2px 1.5px -1.5px hsl(var(--highlight) / 0.55), inset -1.5px -1.5px 0.5px hsl(var(--highlight) / 0.18), inset 2px 2px 1.5px -0.5px hsl(var(--highlight) / 0.5), inset 1px 1px 2.5px hsl(var(--shadow) / 0.2), inset 2.5px 2.5px 4px hsl(var(--shadow) / 0.22), inset 4px 4px 28px -10px hsl(var(--shadow) / 0.3);
+}

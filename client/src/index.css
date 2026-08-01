@@ -1,0 +1,344 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Parkinsans:wght@300..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/outfit";
+
+@font-face {
+  font-family: 'Superbase';
+  src: url('/fonts/superbase/superbase-medium.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Superbase';
+  src: url('/fonts/superbase/superbase-bold.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+}
+
+@custom-variant dark (&:is(.dark *));
+/* ============================================================
+   SUPABASE STUDIO THEME — shadcn/ui + Tailwind v4
+   Based on Supabase's Radix Colors system (slate neutrals +
+   emerald green brand) reverse-engineered from their open-
+   source design system at supabase.com/design-system
+   ============================================================ */
+
+/* @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css"; */
+
+/*
+  FONT STRATEGY:
+  ─────────────────────────────────────────────────────────────
+  Supabase Studio uses a proprietary custom font (licensed).
+  The closest publicly available match is Inter — which is
+  already what Supabase officially recommends as the fallback.
+  They do NOT use a separate display/heading font — Inter runs
+  the full product at 13–14px base.
+
+  Drop Outfit entirely for the most authentic feel.
+  If you want to keep visual hierarchy, use Inter at different
+  weights (400 body, 500 labels, 600 headings) rather than
+  a second typeface.
+*/
+/* @import "@fontsource-variable/inter"; */
+/* Remove Outfit import for Supabase fidelity — they use one font */
+/* @import "@fontsource-variable/outfit"; */
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   LIGHT MODE
+   Supabase light mode: clean off-white canvas, dark sidebar,
+   muted gray tones, emerald green primary
+   ============================================================ */
+:root {
+  /* ── Surfaces ── */
+  --background:          #FCFCFC;  /* Very light gray w/ subtle green tint */
+  --foreground:          oklch(0.14 0.015 160);   /* Near-black with green undertone */
+
+  --card:                oklch(1 0 0);             /* Pure white cards */
+  --card-foreground:     oklch(0.14 0.015 160);
+
+  --popover:             oklch(1 0 0);
+  --popover-foreground:  oklch(0.14 0.015 160);
+
+  /* ── Brand — Supabase Emerald Green ── */
+  --primary:             oklch(0.55 0.17 155);    /* #2f9e6e — slightly darker for light bg contrast */
+  --primary-foreground:  oklch(1 0 0);            /* White text on green */
+
+  /* ── Secondary / Muted ── */
+  --secondary:           oklch(0.94 0.004 155);
+  --secondary-foreground: oklch(0.30 0.01 155);
+
+  --muted:               oklch(0.94 0.004 155);
+  --muted-foreground:    oklch(0.50 0.005 155);   /* Gray for captions, placeholders */
+
+  --accent:              oklch(0.94 0.004 155);
+  --accent-foreground:   oklch(0.20 0.015 160);
+
+  /* ── Destructive / Danger ── */
+  --destructive:         oklch(0.56 0.22 27);     /* Supabase red */
+
+  /* ── Structural ── */
+  --border:              #ededed;   /* Subtle, slightly green-tinted border */
+  --input:               #ededed;
+  --ring:                #a0a0a0;    /* Green focus ring */
+
+  /* ── Charts (using Supabase neutral scale) ── */
+  --chart-1:             oklch(0.70 0.18 155);    /* Primary green */
+  --chart-2:             oklch(0.60 0.12 200);    /* Blue-green */
+  --chart-3:             oklch(0.65 0.15 120);    /* Yellow-green */
+  --chart-4:             oklch(0.65 0.20 27);     /* Orange/warning */
+  --chart-5:             oklch(0.60 0.20 310);    /* Purple */
+
+  /* ── Sidebar (Light Mode) ── */
+  --sidebar:             #FCFCFC;                 /* Match background */
+  --sidebar-foreground:  oklch(0.14 0.015 160);   /* Dark text */
+  --sidebar-primary:     oklch(0.55 0.17 155);    /* Emerald green */
+  --sidebar-primary-foreground: oklch(1 0 0);     /* White text on active items */
+  --sidebar-accent:      oklch(0.94 0.004 155);   /* Hover state matching muted/secondary */
+  --sidebar-accent-foreground: oklch(0.14 0.015 160);
+  --sidebar-border:      #ededed;                 /* Match standard border */
+  --sidebar-ring:        oklch(0.55 0.17 155);
+
+  /* ── Radius — Supabase is TIGHT. 4–6px, never rounded-xl ── */
+  --radius: 0.2rem;   /* 6px — their standard. Inputs/cards use 4px via radius-sm */
+}
+
+
+
+
+
+/* ============================================================
+   DARK MODE
+   This is Supabase's "home" — the primary experience.
+   Dark green-tinted slate backgrounds, bright emerald green,
+   subtle low-opacity borders, near-white text.
+   ============================================================ */
+.dark {
+  /* ── Surfaces ── */
+  --background:          #171717;    /* The iconic dark Supabase bg */
+  --foreground:          oklch(0.93 0.005 155);   /* Near-white with slight warmth */
+
+  --card:                #171717;    /* Slightly elevated surface */
+  --card-foreground:     oklch(0.93 0.005 155);
+
+  --popover:             oklch(0.18 0.02 160);    /* Dropdowns/popovers slightly lighter */
+  --popover-foreground:  oklch(0.93 0.005 155);
+
+  /* ── Brand — Supabase Emerald Green (brighter in dark mode) ── */
+  --primary:             oklch(0.70 0.18 155);    /* #34B27B — the signature green */
+  --primary-foreground:  oklch(0.10 0.02 155);   /* Dark text on bright green */
+
+  /* ── Secondary / Muted ── */
+  --secondary:           oklch(0.21 0.02 160);
+  --secondary-foreground: oklch(0.93 0.005 155);
+
+  --muted:               oklch(0.19 0.015 160);
+  --muted-foreground:    oklch(0.58 0.005 155);   /* Subdued text — labels, hints */
+
+  --accent:              oklch(0.21 0.02 160);
+  --accent-foreground:   oklch(0.93 0.005 155);
+
+  /* ── Destructive ── */
+  --destructive:         oklch(0.65 0.22 25);     /* Red — slightly brighter in dark */
+
+  /* ── Structural — LOW OPACITY borders are Supabase's signature ── */
+  --border:              #222222;       /* Barely-there border on dark bg */
+  --input:               oklch(1 0 0 / 10%);      /* Input outlines */
+  --ring:                #616161;    /* Green focus ring */
+
+  /* ── Charts ── */
+  --chart-1:             oklch(0.70 0.18 155);
+  --chart-2:             oklch(0.65 0.15 200);
+  --chart-3:             oklch(0.68 0.16 120);
+  --chart-4:             oklch(0.70 0.20 50);
+  --chart-5:             oklch(0.65 0.20 310);
+
+  /* ── Sidebar — same dark bg in dark mode, slightly darker ── */
+  --sidebar:             #171717;    /* Deepest layer — sidebar bg */
+  --sidebar-foreground:  oklch(0.78 0.01 155);
+  --sidebar-primary:     oklch(0.70 0.18 155);
+  --sidebar-primary-foreground: oklch(0.10 0.015 155);
+  --sidebar-accent:      #313131;
+  --sidebar-accent-foreground: oklch(0.90 0.005 155);
+  --sidebar-border:      oklch(1 0 0 / 6%);
+  --sidebar-ring:        oklch(0.70 0.18 155);
+}
+
+/* ============================================================
+   TAILWIND v4 THEME REGISTRATION
+   Maps CSS vars to Tailwind utility classes
+   ============================================================ */
+@theme inline {
+  /* ── Typography — Superbase custom font ── */
+  --font-sans:    'Plus Jakarta Sans', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono:    ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Monaco,
+                  Consolas, 'Courier New', monospace; /* Code blocks — Supabase uses system mono */
+
+  /* ── Color tokens ── */
+  --color-background:              var(--background);
+  --color-foreground:              var(--foreground);
+  --color-card:                    var(--card);
+  --color-card-foreground:         var(--card-foreground);
+  --color-popover:                 var(--popover);
+  --color-popover-foreground:      var(--popover-foreground);
+  --color-primary:                 var(--primary);
+  --color-primary-foreground:      var(--primary-foreground);
+  --color-secondary:               var(--secondary);
+  --color-secondary-foreground:    var(--secondary-foreground);
+  --color-muted:                   var(--muted);
+  --color-muted-foreground:        var(--muted-foreground);
+  --color-accent:                  var(--accent);
+  --color-accent-foreground:       var(--accent-foreground);
+  --color-destructive:             var(--destructive);
+  --color-border:                  var(--border);
+  --color-input:                   var(--input);
+  --color-ring:                    var(--ring);
+  --color-chart-1:                 var(--chart-1);
+  --color-chart-2:                 var(--chart-2);
+  --color-chart-3:                 var(--chart-3);
+  --color-chart-4:                 var(--chart-4);
+  --color-chart-5:                 var(--chart-5);
+  --color-sidebar:                 var(--sidebar);
+  --color-sidebar-foreground:      var(--sidebar-foreground);
+  --color-sidebar-primary:         var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent:          var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border:          var(--sidebar-border);
+  --color-sidebar-ring:            var(--sidebar-ring);
+
+  /* ── Radius — TIGHT like Supabase ── */
+  --radius-sm:  calc(var(--radius) * 0.667);   /* ~4px */
+  --radius-md:  var(--radius);                  /* 6px */
+  --radius-lg:  calc(var(--radius) * 1.33);    /* ~8px */
+  --radius-xl:  calc(var(--radius) * 1.67);    /* ~10px */
+  --radius-2xl: calc(var(--radius) * 2);       /* 12px */
+  --radius-3xl: calc(var(--radius) * 2.67);    /* 16px */
+  --radius-4xl: calc(var(--radius) * 4);       /* 24px */
+
+  /* ── Supabase brand green — direct access ── */
+  --color-brand:         oklch(0.70 0.18 155);  /* #34B27B */
+  --color-brand-light:   oklch(0.80 0.15 155);
+  --color-brand-dark:    oklch(0.45 0.15 155);
+}
+
+/* ============================================================
+   BASE LAYER
+   ============================================================ */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    /* Supabase uses 14px base font size — denser, more data-focused */
+    font-size: 15px;
+    @apply font-sans antialiased;
+    /* Supabase enables font smoothing — critical for their aesthetic */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    /* Supabase body has tighter line-height than default */
+    line-height: 1.5;
+  }
+
+  /* Supabase headings: Inter, tracked tight, not-bold-heavy */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading tracking-tight;
+  }
+
+  h1 { font-size: 1.714rem; font-weight: 600; } /* 24px at 14px base */
+  h2 { font-size: 1.429rem; font-weight: 600; } /* 20px */
+  h3 { font-size: 1.143rem; font-weight: 600; } /* 16px */
+  h4 { font-size: 1rem;     font-weight: 500; } /* 14px */
+  h5 { font-size: 0.929rem; font-weight: 500; } /* 13px */
+  h6 { font-size: 0.857rem; font-weight: 500; } /* 12px */
+
+  /* Supabase code: monospace with background tint */
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--muted);
+    color: var(--foreground);
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-sm);
+  }
+
+  pre code {
+    background: transparent;
+    padding: 0;
+  }
+}
+
+/* ============================================================
+   SUPABASE-SPECIFIC UTILITY OVERRIDES
+   These match Supabase's exact visual patterns
+   ============================================================ */
+@layer utilities {
+  /* Supabase panel — slightly elevated surface with border */
+  .panel {
+    @apply bg-card border border-border rounded-md;
+  }
+
+  /* Supabase uses very subtle "surface elevation" pattern */
+  .surface-75  { background: color-mix(in oklch, var(--background), white 7.5%); }
+  .surface-100 { background: var(--background); }
+  .surface-200 { background: color-mix(in oklch, var(--background), white 15%); }
+
+  /* Supabase's characteristic table style */
+  .data-table {
+    @apply w-full text-sm border-border;
+    border-collapse: collapse;
+  }
+  .data-table th {
+    @apply text-xs font-medium uppercase tracking-wider text-muted-foreground;
+    @apply border-b border-border px-3 py-2 text-left;
+    letter-spacing: 0.05em;
+  }
+  .data-table td {
+    @apply border-b border-border px-3 py-2 text-sm;
+  }
+  .data-table tr:hover td {
+    background: color-mix(in oklch, var(--primary) 6%, transparent);
+  }
+
+  /* Supabase badge — very common pattern in their UI */
+  .badge-brand {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+    background: color-mix(in oklch, var(--primary) 15%, transparent);
+    color: var(--primary);
+    border: 1px solid color-mix(in oklch, var(--primary) 30%, transparent);
+  }
+}
+
+/* ============================================================
+   ANIMATIONS — used by StepWizard and inline validation
+   ============================================================ */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%       { transform: translateX(-5px); }
+  30%       { transform: translateX(5px); }
+  45%       { transform: translateX(-4px); }
+  60%       { transform: translateX(4px); }
+  75%       { transform: translateX(-2px); }
+  90%       { transform: translateX(2px); }
+}
+
+@layer utilities {
+  .animate-shake {
+    animation: shake 0.45s ease-in-out;
+  }
+}

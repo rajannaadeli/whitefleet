@@ -1,0 +1,37 @@
+{
+  "name": "whitefleet-backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "platform:add-staff": "tsx scripts/add-platform-staff.ts",
+    "platform:add-superadmin": "tsx scripts/add-platform-staff.ts",
+    "platform:list-users": "tsx scripts/add-platform-staff.ts --list",
+    "platform:bootstrap-staff": "tsx scripts/add-platform-staff.ts --bootstrap",
+    "platform:seed-test-admin": "node scripts/seed-platform-test-admin.js",
+    "backfill:inventory-assignment-logs": "tsx scripts/backfill-inventory-assignment-logs.ts",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node-cron": "^3.0.11",
+    "@types/nodemailer": "^8.0.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.2",
+    "@supabase/supabase-js": "^2.100.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "node-cron": "^4.2.1",
+    "nodemailer": "^8.0.7",
+    "prisma": "^6.19.2"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  }
+}

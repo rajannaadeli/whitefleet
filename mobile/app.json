@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "whitefleet-mobile",
+    "slug": "whitefleet-mobile",
+    "version": "1.0.0",
+    "scheme": "whitefleet-mobile",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "WhiteFleet uses your location to verify you're on-site when you clock in and out."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "WhiteFleet lets you attach photos of your documents (licences, certificates) to your wallet. Images are processed by WhiteFleet to verify them.",
+          "cameraPermission": "WhiteFleet uses your camera to photograph your documents (licences, certificates) for your wallet. Images are processed by WhiteFleet to verify them."
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "tsconfigPaths": true
+    },
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      }
+    }
+  }
+}

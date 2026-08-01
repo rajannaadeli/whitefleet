@@ -1,0 +1,100 @@
+# ==============================
+# Dependencies
+# ==============================
+node_modules/
+.pnp
+.pnp.js
+
+# ==============================
+# Build / Output
+# ==============================
+dist/
+build/
+out/
+.next/
+.nuxt/
+*.tsbuildinfo
+
+# ==============================
+# Environment variables
+# ==============================
+.env
+.env.local
+.env.development
+.env.production
+.env.staging
+.env.australia
+.env.*.local
+
+# Keep .env.example files as reference
+!.env.example
+
+# ==============================
+# Expo / React Native
+# ==============================
+.expo/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+ios/
+android/
+web-build/
+
+# ==============================
+# Vite
+# ==============================
+*.local
+
+# ==============================
+# IDE / Editor
+# ==============================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ==============================
+# OS generated files
+# ==============================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ==============================
+# Debug / Logs
+# ==============================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+
+# ==============================
+# Testing / Coverage
+# ==============================
+coverage/
+*.lcov
+.nyc_output/
+
+# ==============================
+# Misc
+# ==============================
+.cache/
+.temp/
+.tmp/
+*.tgz
+.eslintcache
+.prettierignore

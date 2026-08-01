@@ -1,0 +1,381 @@
+now one of the best thing we need to implement the reusable employee search mechanism a combobox.. 
+this must be reusable anywhere we want.. we need to search the data from the server based on the query and must have the debounce effect for performance.. 
+build a production ready flawless reusable user serach and select combobox..
+
+we could use it in the form where user need to be assiged by selecting from dropdown or maby be something else.. 
+
+but we need to build it currently as far as i know the create task sheet..
+make sure you use shadcn components as much as possible for maintaining the ui consistency.. 
+could do it.. do your best.. 
+
+
+
+
+
+
+now we need to fix the major issue with our whole implementation which affects everything.. 
+
+we have designation modules which by default includes zero designation.. when new company registers.. 
+when new company registers and approves we should create 3 default designations.. 
+admin, manager, employee thats it... the designation modules is build properly just need create the default designations.. for every company when registered.. 
+and if company need more they can create it later through the designations page.. 
+also when we invite the users we must give them ability to select their designation during the invititation process.. these sesigtation data shold be fetched from the designations list of that company.... 
+and anywhere else role or designation is required to be selected must be fetched from the designations list of that company.... not from any static data.. 
+
+this is database level change and needed to be done properly.. without any mistake.... 
+
+
+
+
+
+
+ 
+
+
+
+now very big thing thing comes.... 
+we assume have two seperate pages my employees and all employees but they are actually same page.. 
+
+but now we need to make them different.. 
+the current employee page is more like my employee page not the "all employee" page because it properly shows only employees who are assigned to the logged in user.. 
+
+but all employees means all employees belonging to that company.... 
+this mean all employees.. 
+in this page no edit options should be given.. only view details... to edit employees user must go through the my employees page.. 
+also when user try to view any users data apart form his owned employee then we must not show the 
+attendance, tasks, and inventory tabs in the profite view....
+
+make the all employees page robust and feature rich ui easy to search and find.. and filter.. everything tanstack ui..  
+now we officially integrate the tanstack ui for the tabular data presentation.. 
+this is major decision.. 
+we will use tanstack for the functionality and for ui we will use the shadcn ui....
+
+this is very big change and needs to be implementead with care without any mistake.. 
+
+@contextScopeItemMention 
+
+
+
+in the employees table
+http://localhost:3001/employees
+
+we should mark show teh record of employee if its the currently logged in user.... 
+
+and also after releasing the employees we should see reinvite option not the reseale again.... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+nice... 
+now one very important thing to do... 
+actually this is very hard task needs very carefull implemenation.. 
+
+actually we have task tamplates everytime when we create a task it asks for the task tamplate not the task from the scratch... 
+
+tamplates are basically to speed up the task creations as task may be same and can be reused multiple times.. that how task tamplate concept involved.. 
+
+now... 
+with current implementation their are several issues.. 
+first of all.. 
+
+1. the "Recurring Schedule" this shouldn't be the part of the task tamplate.. 
+we should ask in this during the task creation on the tamplate creation.. 
+if you think this thourgh you will get know why... 
+
+2. Custom Fields:
+custom fields should have two sections.. 
+during task creation and during task completion... 
+a new custom filed is added in the task creation section then it should be visible and filliable during the task creation if user uses that task tamplate and same goes to custom task completion fields it should be asked during the task completion when user does this..... 
+
+3. currently we are not working with mobile but whenever we work the user must add all the data to mark the task completion such as proof of completion e.g photo sign etc, and the custom field values if any then only these task should be able to mark as complete.. just keep in mind do not implement this yet.. 
+also in the admin panel if admin wants to mark any task completed then it should task completion form proof of completion and custom fields.. 
+then only allow them to mark the task completed... 
+
+4. now very important part the admin or manager are responsisble for verfifying the task completiong then can view their team's tasks approve tasks.... 
+in the approve tasks page when admin or manger click on the approve it should open the sheet on right side showing the all details of task e.g task completion proof e.g photo sign whatever that is selected in the task tamplate.. along with custom field if any and they can view and then click on verify... 
+once a task is verified then its status must not able to be changed from verifed to completed or ready any anything it should be locked.. 
+
+5. another big fix.. 
+similar to the task tamplate form of the client app we should also need to add the task tamplate on the platform app as well, same field nothing should be changed and in the client app we could just import them if needed the suepr admin tamplates act as global vault any client app can get these tamplates and remove if they need to... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+now we have done decent work in this whitefleet application... 
+and finalized some of the feature and tested to all the edge cases, its working and really we can say production ready.. 
+but many features are incomplete or wrongly implemented or not implemented at all.... 
+
+
+this is the overall document that explains the overall architecture at the high level do not take this as granted its overview not final.. 
+@understanding.md file
+
+
+
+now lets talk..
+the implementation which has been done successfully... 
+
+to be honest although all modules exists in the system they do not mean complete and this is biggest problem some of them just incomplete or need restructuring and a lot more.... 
+
+so what is fully completed and correct?
+here is the list.. 
+
+auth module: 
+completed in all client, platform and mobile -- if changes neede that will be a later work..
+
+employee module:
+in client app:
+employee invite, release, profite(not perfect, need restructuring, later work),
+in mobile app: 
+accept invites from companies and get released from company - (thats it, nothing else)
+
+task and task tamplate module:
+client app:
+task tamplate module is completed correctly and can be used for the task creation... 
+task can be created using the task tamplate as expected and properly tracked and managed via tasks page with kanban board... properly shows the task details when clicked on the card and updates the status properly.. 
+when clicked on mark as complete it asks for the task completion fields as expected and also shows these fields in job approvals page to show these details to manager/admin to either approve or reject them directly.. 
+once marked approve not allowed to change the status as intented.. 
+this kanban shows all the tasks in the company
+
+platform: 
+global task tamplate module is completed correctly and can be used by the client app to add these into their task tamplate list
+
+mobile app:
+everything is missing.. 
+not started building full mobile app yet apart from auth, and employee invite or release flows nothing is present.. 
+
+whats missing here in this....
+filters in kanban board today, this week, this months tasks.. etc.. also we should give the tabular view as well.. user should able to swith between table and the kanban board in the same page.. 
+missing the task filters....
+
+the task should be shown only those which the logged in user intended to manage.. 
+for example.. 
+a manager A managing team A then must able to view and manage only team A task nothing else.. 
+this filter isn't built yet because of other features/modules dependancy.... 
+
+
+
+
+
+now what i want to achive in this session.. 
+their are many features pending.. 
+but we will not focus all.. because its impossible to complete everything at once.. 
+
+so we will go one by one.. 
+in this session we are going to focus these same modules and connect with other modules and complete them properly following all the architectural principles.. 
+
+
+here is how we proceed.. 
+currently the mobile app is just a skeleton and intented to complete the invite process only but now we need to make it complete....
+for the ui refference we have the mobile-old app which is correct but only has dummy ui.. this is helpful for just understing the flow.. we must not copy the whole flow or ui as it is we need to read it and understand it and build our own ui better than the old refference one.. this way we can deliver highest quality work possible.. and only study the part which is relevant to current module we are working on.. rest of the parts should be ignored..... also if anything skeleton needs to be setup to work the current module properly then setup that skeleton properly dont do silly shortcuts...
+
+
+1. mobile app: 
+once logged in we should high quality ui inspired by the "connecteam" mobile app for home page.. and show companies that user is part of.. then click on the company it goes to that company record it should enter the company app/dashboard(mini-app like view) which should show company tasks, company time-clock, company profile, company jobs.. and so so forth understand the architecture think what we need to show here.. this should be built as per the flow of old app and think if any better way if found.....
+
+after accepting invite it should show the company dashboard and when entered shows the all tasks that are assigned to that user and can check and change the status as work in progress and mark as completed by uploading all completion fields like completion proof (photo, signature and so on) and custom field values if any for that tasks completion... 
+and also in this session we will complete the attendance modules as well.. 
+the check in check out with current location attached to that attendance.. this will be shown to the supervisor or admin when then view the attendance page of their team.. 
+the map page in client app is designed for this.. it will show a comprehensive map with all the details...
+
+apart from this we need to complete the employee complience module.... 
+based on his designation the assigned training and all the complience documents should automatically be shown in the mobile app and employees should able learn training modules and mark them as complete and upload requested documents share them with the company.. (and same goes for the Information Library as well) and admins or managers should able to view and then approve or reject them to mark them complient.. 
+and IMPORTANT THING here we are using a wallet system meaning all the doucments should be stored in the whitefleet plaform not in company side.. and mulitple companies can use that same documents, just user/worker will share or provide the previlages to these documents to the companies, this also goes to some sensitive information like bank details and all... this must be stored in the wallet(give a proper name to it), checkout the understanding document for the more details... 
+this entire flow is very complex to implement we need to make sure everything is properly planning and implemented.. i am too worried about this.. 
+
+to understand this i have one very important document called business model and architecture in business-model-and-architecture.md read it properly.. this is completely true document unlike raw understanding.md file
+
+
+2. client 
+the map page is designed for attendance view and managment although we will provide normal tabular view for the team's attendance but map is our default view showing all data properly with location and time.. it will show a comprehensive map with all the details... all the employees who checked in or out also the roster location and all.... all the locations must be visible in this single map properly for this we need to think which tool or library we can use.. 
+
+and for the employee complience moudule we need to take necessary actions in this client app as well... thing this through this would be very big though...
+
+now another big problem is that the supervisor should able to view, i.e his own employees only.. and manage them... assign tasks to them and manage those tasks only.. this very stick... 
+for this we need to think what solutions we can have.. 
+
+i don't know how we can achive this but i think the department module is designed for this feature only, their is a feature to make any employee as a leader to that department.. that wil be done by admin, when made anyone as leader it should mark that employee as a supervisor to that deparment and he can manage the department only... think deeply how this will work... i don't have much idea.. 
+also involve moblile app how the mobile app will work here... think about everything properly....
+this moudule is highest priority because this is core feature of our buisness..... must be implemented properly...
+
+now one of the confussing and most important module which I don't know how it works that is rosters module... 
+now as we are completeing the task management module deeply then i think its time to think about how roster and all connected together will work.. 
+this is very important..... without this nothing will be completed... 
+i don't have any clue how this will work... 
+i want you think think based on the understanding document and with your knowledge and think deeply how everythign together will work.... 
+i build task module as a standalone module but i think its heavily impacted by the roster but i don't know how they are connected...
+i want you to think about this through... so i could make the better decisions now only...
+
+
+everything is confusing.. 
+but this is major step to make this app flawless not completing everything but all the major things.. if we complete this the our app will be around 50% ready....
+so think about this... 
+
+
+
+
+
+
+
+
+
+
+
+
+
+now in the employees page when logged in as a supervisor.. 
+i see no users,..
+
+
+Request URL
+http://localhost:3001/api/auth/team-users?take=50
+Request Method
+GET
+{"success":false,"error":"Forbidden: company admins only"}
+
+Request URL
+http://localhost:3001/api/auth/company-invitations
+Request Method
+GET
+{"success":false,"error":"Forbidden: company admins only"}
+
+
+
+
+
+
+
+
+
+
+
+i did a lot of functionality in the mobile side.. 
+but mostly i felt that its wrong not pleasuing colors are not that good.. 
+
+
+i want the mobile ui to exactly copy the principles and ui of the connecteam's app ui.. because connecteam is the closest competetor and also gives the closest glimse of its ui...
+
+but i can't able to understand how they achived it... 
+first off all i not using the full native development tech stack like java or ios.. i am developing a web app and at the end i will convert this web app into a mobile app using capacitor...
+
+but i think this doesn't matter even if i use web tech stack i still able to achive similar ui like connecteam... i am sure about that.. 
+but i can't understand why.. i couldn't able to do it... 
+
+
+i want to do everything from the start.. 
+focusing on each feature and each workflow properly.. 
+i want to highly inspired by connecteam ui and flow.. eaxactly how they does i want to do it... because they are handling this already better than me... i don't want to waste much time thinking how each feature should look like.. this is already done by connecteam, we just reffer its implemenation and build our own... 
+
+
+
+
+
+
+
+
+
+
+
+could you make this prompt gold standard extremely effective, highly resulting and super impressive.
+i can't think how to get of this situation properly.. rewrite the prompt in such a way that it will make it happen...
+
+my client is really disappointed with the output so far, his problem is clear, he never explains things clear to me even when i ask directly, 
+
+i don't want to blame him, 
+
+but i just want to be in better position for this application, 
+
+
+now something i wanted to set, 
+we will avoid heavy features as of now, 
+the client explicitely mentioned we will deploy this to a small company which don't want much headache, 
+they want to solve a very specific problem nothing else,
+
+the extra unfinished things which are not completed or not needed for the first deployment then we will just hide them and only show the main tabs which are relavant and 100% working properly... 
+
+he also requested a redesign in the sidebar and show tabs more organized way focusing on the main features of the applications and must show only those which are 100% completed not partiatial one, 
+
+
+a lot of confusion is present, 
+he said you are not understanding the requirement properly he even said are you lending this work to someone else because i don't see what we discuseed earlier, last time we discussed we have to do ui improvement i did, nothing else, 
+
+
+also his argument is that he build the whole application already here refer that match similar features but the problem this app is much more scatered and confusing that mine also many features don't work, and i already studies a lot and did all the same features in my application with latest tech and latest ui practices last time he was impressed but now he was just disappointed. @contextScopeItemMention 
+
+he is just worried about if we ever deploy this or not if we keep changing application keep updating and keep discussion continue then we will never going to complete this app. 
+this is my concern also but not able to find the real way out here, 
+
+
+we need to finalize the app we need to make the application ready production ready and deployable, 
+
+i wanted to finish this job properly and quickly, this should be useful enough to be used by the companies where we are planning to deploy.... 
+
+we want to ship this fast..
+
+we will first need to finalize these client and platform app once they are finalised then we will move to mobile app development and complete this,
+
+we need to focus on the core features of the application not all because we can't able to achieve everything in this short period, we need to deliver more than an mvp which is useful production ready and shippable, on which companies can rely on...
+
+
+so here is my think.. 
+the most important features we need to ship in this first phase is 
+1. Designation module for employee complience like documents, and training.
+2. Department module for supervisor/manager to manage their team.. 
+3. Invite worker in the organization then admin can assign them to deparments and designation triggering complience.
+4. the whitefleet game - all worker's date is globally stored as a user of whitefleet so workers can find new jobs directly from the whitefleet refer the bussiness model docs for this.. 
+5. After invitation and assignment manager/admin can start managing the their team of workers, see and track thier attendance with location and assign tasks and manage them, workers see todays task and perform them and upload a completion proof, 
+6. the task module - this includes both task template and task iinstance managing all states and assignement and everything.
+7. The globle tamplate import system for the designation, 
+8. Rosters and Shifts.. (though implemented but don't know wheather its correct or not)
+9. Holidays, preciese payroll calculations of worker,
+10. settings and profile 
+10. and many other related features.
+
+
+but currently you can see many things are just making it hard to use.. apart from this their is no need for other features to exist because its first deployment we want to keep it minimal and 100% complete.
+
+
+many features in the mobile app is missing but as of now we will only focus on the client and platfrom site only.. make sure above features work exactly how they are intended to.. 
+
+
+also i designed these features with simple and straight forward mind without much thinking.. 
+
+but i think their is huge scope of improvements how we can handle these features much better way.. specially the features like 
+designation and complience flow, 
+department with leader as supervisor/manager flow, 
+invite user flow
+the roaster and shifts use how they are actually used to in the application.. 
+
+one thing i wanted to confirm,
+their are three main roles for this application.
+
+admin, 
+supervisor/manager,
+worker
+
+admin and supervisor has client side aceess but worker doesn't and admin is responsible for overall management of his organization's workers and manger is responsibel for his specific team managemetn and tracking...
+
+a lot of things need to be discussed..
+basically i told you everything i wanted i just wanted to fix and finalize the existing features, which are built in rush and avoid any future problems, so the existing features i mentioned above must be validated properly if any suggestions and improvement or changes you think viable to implement in the application then just present that idea we will consider that and implement them. 
+our goal is to make this first deployement proper and production ready..
+

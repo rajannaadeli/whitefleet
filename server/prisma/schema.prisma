@@ -1,0 +1,1154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model attachments {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message_id  String    @db.Uuid
+  bucket      String    @default("chat-uploads")
+  object_path String
+  mime_type   String?
+  size        BigInt?
+  width       Int?
+  height      Int?
+  duration_ms Int?
+  sha256      String?
+  uploaded_by BigInt
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  messages    messages  @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users       users     @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chat_participants {
+  chat_id    String     @db.Uuid
+  user_id    BigInt
+  role       String?    @default("")
+  joined_at  DateTime?  @default(now()) @db.Timestamptz(6)
+  left_at    DateTime?  @db.Timestamptz(6)
+  chat_rooms chat_rooms @relation(fields: [chat_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([chat_id, user_id])
+  @@index([user_id], map: "idx_participants_user")
+}
+
+model chat_rooms {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type              String?
+  company_id        String?             @db.Uuid
+  name              String?
+  last_message_at   DateTime?           @db.Timestamptz(6)
+  metadata          Json?
+  created_by        BigInt?
+  created_at        DateTime            @default(now()) @db.Timestamptz(6)
+  chat_participants chat_participants[]
+  companies         companies?          @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users             users?              @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  messages          messages[]
+
+  @@index([company_id], map: "idx_rooms_company")
+}
+
+model companies {
+  id                              String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                            String                        @unique
+  abn                             String
+  suburb                          String
+  created_at                      DateTime?                     @default(now()) @db.Timestamptz(6)
+  logo                            String?
+  /**
+   * Invoice + PDF/letterhead options (JSON: invoice.prefix, nextNumber, …; header.tagline, …).
+   */
+  company_documents_settings_json Json?
+  /**
+   * Platform staff: legitimacy / onboarding gate (separate from billing).
+   */
+  registration_approval_status    RegistrationApprovalStatus    @default(pending_review)
+  /**
+   * Paid access: unpaid until first payment or manual activation.
+   */
+  billing_status                  CompanyBillingStatus          @default(unpaid)
+  /**
+   * When the current paid period ends (manual or Stripe). Null = legacy / no expiry set.
+   */
+  subscription_current_period_end DateTime?                     @db.Timestamptz(6)
+  /**
+   * Manual extension or comp access after period end.
+   */
+  subscription_grace_until        DateTime?                     @db.Timestamptz(6)
+  access_override_note            String?                       @db.VarChar(1024)
+  plan_tier                       String?                       @db.VarChar(64)
+  stripe_customer_id              String?                       @db.VarChar(255)
+  /**
+   * Privacy / terms acceptance at self-serve registration (JSON: privacyPolicy, termsAndConditions).
+   */
+  registration_consents_json      Json?
+  registration_completed_at       DateTime?                     @db.Timestamptz(6)
+  /**
+   * Reporting / analytics only (e.g. logistics, construction). Not used to filter global templates.
+   */
+  business_type                   String?                       @db.VarChar(64)
+  /// Short description shown to workers before they accept an invite (pre-onboarding preview).
+  pre_onboarding_description      String?
+  chat_rooms                      chat_rooms[]
+  compliance_automation_flows     compliance_automation_flows[]
+  document_library                document_library[]
+  groups                          groups[]
+  information_library             information_library[]
+  inventory_templates             inventory_templates[]
+  inventory_pay_deductions        inventory_pay_deductions[]
+  invitations                     invitations[]
+  roles                           roles[]
+  roster_templates                roster_templates[]
+  training_library                training_library[]
+  user_details                    user_details[]
+  user_company_memberships        user_company_memberships[]
+  operations_posts                operations_posts[]
+  company_admin                   company_admin[]
+  company_holidays                company_holidays[]
+  company_events                  company_events[]
+  leave_types                     leave_types[]
+  leave_requests                  leave_requests[]
+  expenses                        expenses[]
+  income                          income[]
+  invoices                        invoices[]
+  wallet_grants                   wallet_grants[]
+}
+
+model company_holidays {
+  id          BigInt    @id @default(autoincrement())
+  company_id  String    @db.Uuid
+  name        String
+  date        DateTime  @db.Date
+  description String?
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @db.Timestamptz(6)
+  companies   companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([company_id, date], map: "idx_company_holidays_company_date")
+}
+
+model company_events {
+  id          BigInt    @id @default(autoincrement())
+  company_id  String    @db.Uuid
+  title       String
+  description String?
+  start_date  DateTime  @db.Timestamptz(6)
+  end_date    DateTime? @db.Timestamptz(6)
+  location    String?
+  type        String?   @default("meeting")
+  all_day     Boolean?  @default(false)
+  created_by  BigInt?
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @db.Timestamptz(6)
+  companies   companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([company_id, start_date, end_date], map: "idx_company_events_company_dates")
+}
+
+model compliance_automation_flows {
+  id               String    @id @db.Uuid
+  company_id       String    @db.Uuid
+  name             String    @db.VarChar(512)
+  workflow_key     String    @db.VarChar(120)
+  details          String    @default("") @db.Text
+  execution        String    @db.VarChar(32)
+  duration_days    Int
+  lifecycle_status String    @db.VarChar(32)
+  steps_json       Json      @default("[]") @db.JsonB
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  companies        companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([company_id], map: "idx_compliance_automation_flows_company")
+}
+
+model company_admin {
+  id         BigInt     @id @default(autoincrement())
+  company_id String?    @db.Uuid
+  created_at DateTime   @default(now()) @db.Timestamptz(6)
+  is_deleted Boolean?   @default(false)
+  deleted_at DateTime?  @db.Timestamp(6)
+  user_id    BigInt?
+  companies  companies? @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users?     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([company_id], map: "idx_company_admin_company")
+  @@index([user_id], map: "idx_company_admin_user")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model document_library {
+  id                        BigInt             @id @default(autoincrement())
+  created_at                DateTime           @default(now()) @db.Timestamptz(6)
+  company_id                String?            @db.Uuid
+  type                      String?
+  name                      String?
+  expiry_required           Boolean?
+  frontside                 Boolean?
+  backside                  Boolean?
+  file                      Boolean?
+  file_length               Decimal?           @db.Decimal
+  required                  Boolean?
+  attachment                String?
+  status                    status?
+  global                    Boolean?           @default(false)
+  details                   String?
+  updated_at                DateTime?          @db.Timestamp(6)
+  /**
+   * Set on company copies forked from a global document; points to global row id.
+   */
+  source_global_document_id BigInt?
+  /**
+   * Bumps on each platform (or tenant) template update for auditing.
+   */
+  document_version          Int                @default(1)
+  /**
+   * manual = human review; automatic = system-led / automated handling (product-defined).
+   */
+  collection_mode           String             @default("manual") @db.VarChar(24)
+  /**
+   * Australian vs international document context.
+   */
+  jurisdiction              String             @default("international") @db.VarChar(24)
+  /**
+   * If true, uploaded documents are auto-approved without admin review.
+   * Default false = requires manual admin approval.
+   */
+  /**
+   * Worker Wallet catalogue (set on `global = true` rows only):
+   * surfaces this document type in the worker's wallet "Add document" catalogue.
+   */
+  wallet_eligible           Boolean?           @default(false)
+  /// identity | right-to-work | licences | certifications
+  wallet_category           String?            @db.VarChar(40)
+  /// CatalogueField[] form schema the worker fills when adding this doc to their wallet.
+  wallet_fields             Json?
+
+  companies                 companies?         @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "document_library_compant_id_fkey")
+  user_documents            user_documents[]
+  wallet_documents          wallet_documents[]
+  source_global_document    document_library?  @relation("DocumentLibraryFork", fields: [source_global_document_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  forked_documents          document_library[] @relation("DocumentLibraryFork")
+
+  @@index([company_id, source_global_document_id], map: "idx_document_library_company_source")
+}
+
+model groups {
+  id                    String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id            String?       @db.Uuid
+  name                  String
+  created_at            DateTime?     @default(now()) @db.Timestamptz(6)
+  details               String?
+  status                status?
+  updated_at            DateTime?     @db.Timestamptz(6)
+  companies             companies?    @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user_group            user_group[]
+  /// Invitations that suggested this group as the intended department
+  suggested_invitations invitations[] @relation("InvitationIntendedGroup")
+
+  @@unique([company_id, name])
+}
+
+model information_library {
+  id                              BigInt                            @id @default(autoincrement())
+  company_id                      String?                           @db.Uuid
+  details                         String?
+  status                          status?
+  created_at                      DateTime                          @default(now()) @db.Timestamptz(6)
+  updated_at                      DateTime?                         @db.Timestamp(6)
+  global                          Boolean?                          @default(false)
+  name                            String?
+  companies                       companies?                        @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  information_library_attachments information_library_attachments[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model information_library_attachments {
+  id                     BigInt               @id(map: "information_library_attatchments_pkey") @default(autoincrement())
+  created_at             DateTime             @default(now()) @db.Timestamptz(6)
+  information_library_id BigInt?
+  type                   String?
+  link                   String?
+  information_library    information_library? @relation(fields: [information_library_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "information_library_attatchments_information_library_id_fkey")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model inventory_details {
+  id                  Int                  @id @default(autoincrement())
+  item_type           String
+  status              String?              @default("pending") @db.VarChar(50)
+  created_at          DateTime?            @default(now()) @db.Timestamp(6)
+  updated_at          DateTime?            @default(now()) @db.Timestamp(6)
+  item_id             BigInt?
+  template_id         String?              @db.Uuid
+  inventory_templates inventory_templates? @relation(fields: [template_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model inventory_items {
+  id                        String                      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  template_id               String?                     @db.Uuid
+  data                      Json?
+  created_at                DateTime?                   @default(now()) @db.Timestamptz(6)
+  status                    String?
+  payment_info              Json?
+  updated_at                DateTime?                   @default(now()) @db.Timestamptz(6)
+  inventory_templates       inventory_templates?        @relation(fields: [template_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inventory_assignment_logs inventory_assignment_logs[]
+  inventory_pay_deductions  inventory_pay_deductions[]
+  user_inventory            user_inventory[]
+}
+
+/// Custody + rental billing window for an inventory item assignee span.
+model inventory_assignment_logs {
+  id                BigInt          @id @default(autoincrement())
+  inventory_item_id String          @db.Uuid
+  user_id           BigInt
+  started_at        DateTime        @db.Timestamptz(6)
+  ended_at          DateTime?       @db.Timestamptz(6)
+  rental_start_at   DateTime        @db.Timestamptz(6)
+  rental_end_at     DateTime?       @db.Timestamptz(6)
+  notes             String?
+  assigned_by       BigInt?
+  created_at        DateTime        @default(now()) @db.Timestamptz(6)
+  inventory_items   inventory_items @relation(fields: [inventory_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  assignee          users           @relation("InventoryAssignmentLogAssignee", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assigner          users?          @relation("InventoryAssignmentLogActor", fields: [assigned_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([inventory_item_id])
+  @@index([inventory_item_id, ended_at])
+}
+
+model inventory_templates {
+  id                         String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  company_id                 String?               @db.Uuid
+  name                       String
+  created_at                 DateTime?             @default(now()) @db.Timestamptz(6)
+  status                     String?               @default("")
+  is_rentable                Boolean?
+  data                       Json?
+  global                     Boolean?              @default(false)
+  default_payment            Json?
+  /// Asset taxonomy: vehicle | tool | device | ppe | access | other
+  category                   String?               @default("other")
+  /**
+   * Set on company copies forked from a global template; points to global template id.
+   */
+  source_global_template_id  String?               @db.Uuid
+  inventory_details          inventory_details[]
+  inventory_items            inventory_items[]
+  companies                  companies?            @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  source_global_inventory    inventory_templates?  @relation("InventoryTemplateFork", fields: [source_global_template_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  forked_inventory_templates inventory_templates[] @relation("InventoryTemplateFork")
+
+  @@index([company_id, source_global_template_id], map: "idx_inventory_templates_company_source")
+}
+
+model invitations {
+  id                 BigInt     @id @default(autoincrement())
+  email              String?
+  phone              String?
+  invitation_token   String?
+  status             String?
+  sent_at            DateTime?  @db.Timestamptz(6)
+  company_id         String?    @db.Uuid
+  created_at         DateTime   @default(now()) @db.Timestamptz(6)
+  invitee_first_name String?    @db.VarChar(128)
+  invitee_last_name  String?    @db.VarChar(128)
+  /**
+   * Intended company system role when the invitee accepts (mobile / join-company flow).
+   */
+  invited_systemrole String?    @db.VarChar(32)
+  designation_id     String?    @db.Uuid
+  /// User who sent this invite (admin or supervisor)
+  invited_by_user_id BigInt?
+  /// Department (group) the inviter suggests for this worker — shown to admin on assignment
+  intended_group_id  String?    @db.Uuid
+  /// When this invite expires (null = never). Evaluated lazily on read.
+  expires_at         DateTime?  @db.Timestamptz(6)
+  /// Reason supplied by the worker when they decline (optional).
+  rejection_reason   String?
+  companies          companies? @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invited_by_user    users?     @relation("InvitationSender", fields: [invited_by_user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  intended_group     groups?    @relation("InvitationIntendedGroup", fields: [intended_group_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([company_id, status], map: "idx_invitations_company_status")
+  @@index([email, company_id], map: "idx_invitations_email_company")
+}
+
+model message_reads {
+  message_id String   @db.Uuid
+  user_id    BigInt
+  read_at    DateTime @default(now()) @db.Timestamptz(6)
+  messages   messages @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([message_id, user_id])
+  @@index([user_id], map: "idx_reads_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model messages {
+  id                                  String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chat_id                             String          @db.Uuid
+  sender_id                           BigInt
+  type                                String
+  content                             String?
+  reply_to_id                         String?         @db.Uuid
+  created_at                          DateTime?       @default(now()) @db.Timestamptz(6)
+  edited_at                           DateTime?       @db.Timestamptz(6)
+  deleted_at                          DateTime?       @db.Timestamptz(6)
+  deleted_by_id                       BigInt?
+  attachments                         attachments[]
+  message_reads                       message_reads[]
+  chat_rooms                          chat_rooms      @relation(fields: [chat_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users_messages_deleted_by_idTousers users?          @relation("messages_deleted_by_idTousers", fields: [deleted_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  messages                            messages?       @relation("messagesTomessages", fields: [reply_to_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_messages                      messages[]      @relation("messagesTomessages")
+  users_messages_sender_idTousers     users           @relation("messages_sender_idTousers", fields: [sender_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([chat_id, created_at(sort: Desc)], map: "idx_messages_chat_created")
+}
+
+model roles {
+  id                  String          @id(map: "role_templates_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String
+  details             String?
+  created_at          DateTime?       @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?       @default(now()) @db.Timestamptz(6)
+  company_id          String?         @db.Uuid
+  status              status?
+  is_system           Boolean?        @default(false)
+  /// Which system access tier this designation grants: 'worker' | 'staff' | 'admin'.
+  /// Replaces name-sniffing. Null = legacy (treated as 'worker').
+  system_role         String?         @db.VarChar(32)
+  /// Whether workers assigned this designation get mobile app access.
+  mobile_access       Boolean         @default(true)
+  /// Whether workers assigned this designation must complete compliance requirements.
+  requires_compliance Boolean         @default(true)
+  companies           companies?      @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  roles_details       roles_details[]
+  user_role           user_role[]
+
+  @@unique([company_id, name], map: "roles_company_name_key")
+  @@index([name], map: "idx_role_templates_name")
+}
+
+model roles_details {
+  id         BigInt   @id(map: "role_items_pkey") @default(autoincrement())
+  role_id    String?  @db.Uuid
+  ref_table  String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  ref_name   String?
+  ref_id     BigInt?
+  roles      roles?   @relation(fields: [role_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "role_items_role_id_fkey")
+}
+
+model roster_blocks {
+  id               String            @id(map: "roster_items_pkey") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  template_id      String?           @db.Uuid
+  block_name       String?
+  created_at       DateTime?         @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?         @default(now()) @db.Timestamptz(6)
+  pattern          String[]
+  sort_order       BigInt?
+  roster_templates roster_templates? @relation(fields: [template_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roster_items_template_id_fkey")
+}
+
+model roster_templates {
+  id                   String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                 String
+  code                 String?
+  description          String?
+  location             String?           @default("")
+  created_at           DateTime?         @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?         @default(now()) @db.Timestamptz(6)
+  day_start            DateTime?         @db.Timetz(6)
+  day_end              DateTime?         @db.Timetz(6)
+  night_start          DateTime?         @db.Timetz(6)
+  night_end            DateTime?         @db.Timetz(6)
+  early_offset_minutes BigInt?
+  is_active            Boolean?          @default(false)
+  global               Boolean?          @default(false)
+  company_id           String?           @db.Uuid
+  location_type        String?
+  location_json        Json?
+  roster_blocks        roster_blocks[]
+  companies            companies?        @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_attendance      user_attendance[]
+  user_roster          user_roster[]
+}
+
+model task_assignments {
+  id          BigInt    @id @default(autoincrement())
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  task_id     BigInt?
+  user_id     BigInt?
+  assigned_at DateTime? @db.Timetz(6)
+  status      String?
+  assigned_by String?   @db.Uuid
+  updated_at  DateTime? @db.Timestamptz(6)
+  tasks       tasks?    @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users       users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Time-bounded assignee spans for a task (reassignment closes the previous row).
+model task_assignment_logs {
+  id          BigInt    @id @default(autoincrement())
+  task_id     BigInt
+  user_id     BigInt
+  started_at  DateTime  @db.Timestamptz(6)
+  ended_at    DateTime? @db.Timestamptz(6)
+  notes       String?
+  assigned_by BigInt?
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  tasks       tasks     @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  assignee    users     @relation("TaskAssignmentLogAssignee", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assigner    users?    @relation("TaskAssignmentLogActor", fields: [assigned_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([task_id])
+  @@index([task_id, ended_at])
+}
+
+model task_completion_logs {
+  id              BigInt    @id @default(autoincrement())
+  task_id         BigInt?
+  user_id         BigInt?
+  completion_data Json?
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  completed_at    DateTime? @default(now()) @db.Timestamptz(6)
+  tasks           tasks?    @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users           users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model task_template_items {
+  id             Int             @id(map: "task_items_pkey") @default(autoincrement())
+  template_id    Int?
+  item_type      String
+  status         String?         @default("pending") @db.VarChar(50)
+  created_at     DateTime?       @default(now()) @db.Timestamp(6)
+  updated_at     DateTime?       @default(now()) @db.Timestamp(6)
+  item_id        BigInt?
+  task_templates task_templates? @relation(fields: [template_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model task_templates {
+  id                          Int                   @id @default(autoincrement())
+  name                        String                @db.VarChar(255)
+  created_at                  DateTime?             @default(now()) @db.Timestamp(6)
+  updated_at                  DateTime?             @default(now()) @db.Timestamp(6)
+  description                 String?
+  completion_requirements     Json?
+  custom_fields               Json?
+  status                      String?
+  company_id                  String?               @db.Uuid
+  type                        String?
+  default_payment             Json?
+  global                      Boolean?              @default(false)
+  /**
+   * Set on company copies forked from a global task template; points to global template id.
+   */
+  source_global_template_id   Int?
+  task_template_items         task_template_items[]
+  tasks                       tasks[]
+  source_global_task_template task_templates?       @relation("TaskTemplateFork", fields: [source_global_template_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  forked_task_templates       task_templates[]      @relation("TaskTemplateFork")
+
+  @@index([company_id, source_global_template_id], map: "idx_task_templates_company_source")
+}
+
+model tasks {
+  id                    BigInt                 @id @default(autoincrement())
+  template_id           Int?
+  title                 String?
+  description           String?
+  status                String?
+  priority              String?
+  due_date              DateTime?              @db.Timestamptz(6)
+  recurrence_sequence   BigInt?                @default(1)
+  is_recurring_instance Boolean?               @default(false)
+  next_occurrence_date  Json?
+  completed_by          BigInt?
+  template_config       Json?
+  created_at            DateTime               @default(now()) @db.Timestamptz(6)
+  parent_task_id        BigInt?
+  scheduled_at          DateTime?              @db.Timestamptz(6)
+  completed_at          DateTime?              @db.Timestamptz(6)
+  updated_at            DateTime?              @db.Timestamptz(6)
+  data                  Json?
+  scheduling_config     Json?
+  payment_info          Json?
+  task_assignments      task_assignments[]
+  task_assignment_logs  task_assignment_logs[]
+  task_completion_logs  task_completion_logs[]
+  users                 users?                 @relation(fields: [completed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tasks                 tasks?                 @relation("tasksTotasks", fields: [parent_task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_tasks           tasks[]                @relation("tasksTotasks")
+  task_templates        task_templates?        @relation(fields: [template_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model training_library {
+  id                           BigInt                         @id @default(autoincrement())
+  company_id                   String?                        @db.Uuid
+  name                         String?
+  global                       Boolean?
+  status                       status?
+  updated_at                   DateTime?                      @db.Timestamp(6)
+  created_at                   DateTime                       @default(now()) @db.Timestamptz(6)
+  details                      String?
+  companies                    companies?                     @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  training_library_attachments training_library_attachments[]
+  user_training_progress       user_training_progress[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model training_library_attachments {
+  id                  BigInt            @id(map: "safety_library_attatchments_pkey") @default(autoincrement())
+  created_at          DateTime          @default(now()) @db.Timestamptz(6)
+  training_library_id BigInt?
+  type                String?
+  link                String?
+  training_library    training_library? @relation(fields: [training_library_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "training_library_attatchments_training_library_id_fkey")
+}
+
+model user_attendance {
+  id               BigInt            @id @default(autoincrement())
+  user_id          BigInt?
+  roster_id        String?           @db.Uuid
+  check_in_time    DateTime?         @db.Timestamptz(6)
+  check_in_lat     Float?
+  check_in_lng     Float?
+  check_in_status  String?
+  check_out_time   DateTime?         @db.Timestamptz(6)
+  check_out_lat    Float?
+  check_out_lng    Float?
+  check_out_status String?
+  created_at       DateTime          @default(now()) @db.Timestamptz(6)
+  roster_templates roster_templates? @relation(fields: [roster_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users?            @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model user_details {
+  id                      BigInt       @id @default(autoincrement())
+  dob                     DateTime?    @db.Date
+  gender                  String?      @db.VarChar
+  address                 String?      @db.VarChar
+  phone_number            String?      @db.VarChar
+  profile_photo           String?      @db.VarChar
+  emergency_conact_number String?      @db.VarChar
+  emergency_contact_name  String?      @db.VarChar
+  medical_condition       String?      @db.VarChar
+  incident_history        String?
+  created_at              DateTime     @default(now()) @db.Timestamptz(6)
+  deleted_at              DateTime?    @db.Timestamp(6)
+  systemrole              systemroles? @default(employee)
+  company_id              String?      @db.Uuid
+  city                    String?
+  state                   String?
+  postal_code             String?
+  country                 String?
+  user_id                 BigInt?
+  job_type                String?
+  profile_completed       Boolean?     @default(false)
+  code                    String?
+  last_seen_at            DateTime?    @db.Timestamptz(6)
+  status                  String?
+  companies               companies?   @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                   users?       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model user_documents {
+  id                  BigInt            @id @default(autoincrement())
+  user_id             BigInt?
+  document_library_id BigInt?
+  file_path           String?
+  front_image         String?
+  back_image          String?
+  images              String[]
+  status              String?           @default("pending")
+  expiry_date         DateTime?         @db.Timestamptz(6)
+  uploaded_at         DateTime?         @db.Timestamptz(6)
+  updated_at          DateTime?         @db.Timestamptz(6)
+  created_at          DateTime          @default(now()) @db.Timestamptz(6)
+  document_library    document_library? @relation(fields: [document_library_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users               users?            @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Tracks each worker's progress through required training items.
+model user_training_progress {
+  id                  BigInt            @id @default(autoincrement())
+  user_id             BigInt
+  training_library_id BigInt
+  status              String            @default("not_started") @db.VarChar(32)
+  /// Values: not_started | in_progress | completed
+  completed_at        DateTime?         @db.Timestamptz(6)
+  created_at          DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?         @db.Timestamptz(6)
+  training_library    training_library  @relation(fields: [training_library_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users               users             @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, training_library_id])
+  @@index([user_id, status])
+}
+
+model user_group {
+  id         BigInt       @id @default(autoincrement())
+  created_at DateTime     @default(now()) @db.Timestamptz(6)
+  user_id    BigInt?
+  group_id   String?      @db.Uuid
+  role       systemroles? @default(employee)
+  /// Marks this as the worker's primary department (used for default task/attendance routing)
+  is_primary Boolean      @default(false)
+  groups     groups?      @relation(fields: [group_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users      users?       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_inventory {
+  id                BigInt           @id @default(autoincrement())
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  user_id           BigInt?
+  inventory_item_id String?          @db.Uuid
+  inventory_items   inventory_items? @relation(fields: [inventory_item_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users             users?           @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model inventory_pay_deductions {
+  id                BigInt           @id @default(autoincrement())
+  company_id        String           @db.Uuid
+  user_id           BigInt
+  inventory_item_id String?          @db.Uuid
+  source_type       String           @default("inventory_rental") @db.VarChar(64)
+  source_id         String           @db.VarChar(128)
+  amount            Decimal          @db.Decimal(12, 2)
+  unit              String?          @db.VarChar(64)
+  status            String           @default("pending") @db.VarChar(32)
+  reason            String?          @db.VarChar(255)
+  metadata          Json?
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime         @default(now()) @db.Timestamptz(6)
+  reversed_at       DateTime?        @db.Timestamptz(6)
+  companies         companies        @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  inventory_items   inventory_items? @relation(fields: [inventory_item_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  users             users            @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([source_type, source_id, user_id], map: "uniq_inventory_pay_deduction_source_user")
+  @@index([company_id, status], map: "idx_inventory_pay_deduction_company_status")
+  @@index([user_id, status], map: "idx_inventory_pay_deduction_user_status")
+  @@index([inventory_item_id], map: "idx_inventory_pay_deduction_item")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_role {
+  id         BigInt   @id(map: "users_role_pkey") @default(autoincrement())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  user_id    BigInt?
+  role_id    String?  @db.Uuid
+  roles      roles?   @relation(fields: [role_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_role_role_id_fkey")
+  users      users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_role_user_id_fkey")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_roster {
+  id               BigInt            @id @default(autoincrement())
+  created_at       DateTime          @default(now()) @db.Timestamptz(6)
+  user_id          BigInt?
+  roster_id        String?           @db.Uuid
+  roster_templates roster_templates? @relation(fields: [roster_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users?            @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model users {
+  id                                     BigInt                      @id @default(autoincrement())
+  /**
+   * Supabase Auth user id (`auth.users.id`, UUID string).
+   */
+  supabase_auth_id                       String?                     @unique @db.VarChar(36)
+  email                                  String?                     @db.VarChar
+  created_at                             DateTime                    @default(now()) @db.Timestamptz(6)
+  first_name                             String?
+  last_name                              String?
+  middle_name                            String?
+  company_owner                          Boolean?                    @default(false)
+  /// True when this row is WhiteFleet platform staff (see `platform_staff`). Client tenant UIs must filter `is_platform_staff = false` so subscribers never see internal operators in employee lists.
+  is_platform_staff                      Boolean                     @default(false)
+  attachments                            attachments[]
+  chat_participants                      chat_participants[]
+  chat_rooms                             chat_rooms[]
+  message_reads                          message_reads[]
+  messages_messages_deleted_by_idTousers messages[]                  @relation("messages_deleted_by_idTousers")
+  messages_messages_sender_idTousers     messages[]                  @relation("messages_sender_idTousers")
+  task_assignments                       task_assignments[]
+  task_assignment_logs_as_assignee       task_assignment_logs[]      @relation("TaskAssignmentLogAssignee")
+  task_assignment_logs_as_assigner       task_assignment_logs[]      @relation("TaskAssignmentLogActor")
+  task_completion_logs                   task_completion_logs[]
+  tasks                                  tasks[]
+  user_attendance                        user_attendance[]
+  user_details                           user_details[]
+  user_documents                         user_documents[]
+  user_group                             user_group[]
+  user_inventory                         user_inventory[]
+  inventory_assignment_logs_as_assignee  inventory_assignment_logs[] @relation("InventoryAssignmentLogAssignee")
+  inventory_assignment_logs_as_assigner  inventory_assignment_logs[] @relation("InventoryAssignmentLogActor")
+  inventory_pay_deductions               inventory_pay_deductions[]
+  user_role                              user_role[]
+  user_roster                            user_roster[]
+  users_tax_information                  users_tax_information[]
+  platform_staff                         platform_staff?
+  user_company_memberships               user_company_memberships[]
+  worker_platform_profile                worker_platform_profiles?
+  platform_audit_logs                    platform_audit_log[]
+  platform_banned_emails_created         platform_banned_emails[]    @relation("PlatformBannedEmailCreator")
+  operations_posts_authored              operations_posts[]          @relation("OperationsPostAuthor")
+  mobile_sign_in_events                  mobile_sign_in_events[]
+  company_admin                          company_admin[]
+  users_bank_details                     users_bank_details[]
+  leave_requests                         leave_requests[]
+  leave_requests_reviewed                leave_requests[]            @relation("LeaveRequestReviewer")
+  expenses_user_idTousers                expenses[]                  @relation("expenses_user_idTousers")
+  expenses_approved_byTousers            expenses[]                  @relation("expenses_approved_byTousers")
+  user_training_progress                 user_training_progress[]
+  invitations_sent                       invitations[]               @relation("InvitationSender")
+  wallet_documents                       wallet_documents[]
+  wallet_grants                          wallet_grants[]
+
+  @@index([is_platform_staff], map: "idx_users_is_platform_staff")
+}
+
+/// Mobile app sign-in audit: timestamp and optional GPS (permission may be denied).
+model mobile_sign_in_events {
+  id               BigInt   @id @default(autoincrement())
+  supabase_auth_id String   @db.VarChar(36)
+  user_id          BigInt?
+  signed_in_at     DateTime @default(now()) @db.Timestamptz(6)
+  lat              Float?
+  lng              Float?
+  accuracy_meters  Float?
+  users            users?   @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([supabase_auth_id, signed_in_at(sort: Desc)], map: "idx_mobile_sign_in_supabase_time")
+  @@index([user_id], map: "idx_mobile_sign_in_user")
+}
+
+/// Company-wide or WhiteFleet global announcements for mobile / company dashboard.
+model operations_posts {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Null = WhiteFleet global broadcast; set = visible to that company’s members only.
+  company_id String?    @db.Uuid
+  author_id  BigInt
+  title      String     @db.VarChar(500)
+  body       String
+  /// news | update | celebration | general
+  category   String     @default("general") @db.VarChar(32)
+  created_at DateTime   @default(now()) @db.Timestamptz(6)
+  companies  companies? @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author     users      @relation("OperationsPostAuthor", fields: [author_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([company_id, created_at(sort: Desc)], map: "idx_operations_posts_company_created")
+  @@index([created_at(sort: Desc)], map: "idx_operations_posts_created")
+}
+
+model platform_staff {
+  id         BigInt            @id @default(autoincrement())
+  user_id    BigInt            @unique
+  role       PlatformStaffRole @default(support)
+  created_at DateTime          @default(now()) @db.Timestamptz(6)
+  users      users             @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([role], map: "idx_platform_staff_role")
+}
+
+model platform_audit_log {
+  id            BigInt   @id @default(autoincrement())
+  actor_user_id BigInt?
+  action        String   @db.VarChar(128)
+  resource_type String?  @db.VarChar(64)
+  resource_id   String?  @db.VarChar(128)
+  metadata      Json?
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  users         users?   @relation(fields: [actor_user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)], map: "idx_platform_audit_created")
+  @@index([actor_user_id], map: "idx_platform_audit_actor")
+}
+
+/// Emails blocked from registering or using the app (after platform ban).
+model platform_banned_emails {
+  id                 BigInt   @id @default(autoincrement())
+  email              String   @unique @db.VarChar(320)
+  reason             String?  @db.VarChar(500)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  created_by_user_id BigInt?
+  created_by         users?   @relation("PlatformBannedEmailCreator", fields: [created_by_user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([email], map: "idx_platform_banned_emails_email")
+}
+
+model user_company_memberships {
+  id         BigInt                      @id @default(autoincrement())
+  user_id    BigInt
+  company_id String                      @db.Uuid
+  status     UserCompanyMembershipStatus @default(active)
+  started_at DateTime                    @default(now()) @db.Timestamptz(6)
+  ended_at   DateTime?                   @db.Timestamptz(6)
+  companies  companies                   @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users                       @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, company_id], map: "idx_membership_user_company")
+  @@index([status], map: "idx_membership_status")
+}
+
+model worker_platform_profiles {
+  id                   BigInt   @id @default(autoincrement())
+  user_id              BigInt   @unique
+  visible_to_employers Boolean  @default(false)
+  headline             String?  @db.VarChar(255)
+  skills               String[] @default([])
+  availability_note    String?  @db.VarChar(500)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+  users                users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model users_bank_details {
+  id             BigInt   @id @default(autoincrement())
+  user_id        BigInt?
+  bsb            String?  @db.VarChar
+  account_number String?  @db.VarChar
+  account_name   String?  @db.VarChar
+  bank_name      String?  @db.VarChar
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  users          users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model users_tax_information {
+  id            BigInt   @id @default(autoincrement())
+  user_id       BigInt?
+  tfn           String?  @db.VarChar
+  is_apply_tfn  Boolean?
+  fund_name     String?  @db.VarChar
+  fund_abn      String?  @db.VarChar
+  usi           String?  @db.VarChar
+  member_number String?  @db.VarChar
+  stapled_fund  Boolean?
+  declaration   Boolean?
+  signature     String?  @db.VarChar
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  users         users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// Leave types defined by the company (Annual Leave, Sick Leave, etc.)
+model leave_types {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id     String           @db.Uuid
+  name           String           @db.VarChar(128)
+  description    String?          @db.VarChar(512)
+  max_days       Int?
+  color          String?          @db.VarChar(32)
+  is_paid        Boolean          @default(true)
+  status         String           @default("start") @db.VarChar(16)
+  created_at     DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime         @default(now()) @db.Timestamptz(6)
+  companies      companies        @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  leave_requests leave_requests[]
+
+  @@index([company_id], map: "idx_leave_types_company")
+}
+
+/// Worker leave requests with admin approve/reject workflow
+model leave_requests {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id    String      @db.Uuid
+  user_id       BigInt
+  leave_type_id String      @db.Uuid
+  start_date    DateTime    @db.Date
+  end_date      DateTime    @db.Date
+  total_days    Int
+  reason        String?     @db.VarChar(1024)
+  status        String      @default("pending") @db.VarChar(16)
+  reviewed_by   BigInt?
+  reviewed_at   DateTime?   @db.Timestamptz(6)
+  review_notes  String?     @db.VarChar(512)
+  created_at    DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime    @default(now()) @db.Timestamptz(6)
+  companies     companies   @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users       @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  leave_types   leave_types @relation(fields: [leave_type_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reviewer      users?      @relation("LeaveRequestReviewer", fields: [reviewed_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([company_id, status], map: "idx_leave_requests_company_status")
+  @@index([user_id, status], map: "idx_leave_requests_user_status")
+}
+
+enum status {
+  start
+  pause
+  stop
+  active
+  inactive
+  draft
+}
+
+enum systemroles {
+  admin
+  supervisor
+  accountant
+  employee
+}
+
+enum RegistrationApprovalStatus {
+  pending_review
+  approved
+  rejected
+}
+
+enum CompanyBillingStatus {
+  unpaid
+  active
+  suspended
+  canceled
+}
+
+enum PlatformStaffRole {
+  super_admin
+  support
+}
+
+enum UserCompanyMembershipStatus {
+  invited
+  active
+  released
+  declined
+}
+
+model expenses {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id  String    @db.Uuid
+  user_id     BigInt?
+  category    String
+  description String?
+  amount      Decimal   @db.Decimal(10, 2)
+  date        DateTime  @db.Date
+  status      String    @default("pending")
+  receipt_url String?
+  approved_by BigInt?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  users_expenses_user_idTousers     users?    @relation("expenses_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_expenses_approved_byTousers users?    @relation("expenses_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  companies                         companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model income {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id  String    @db.Uuid
+  source      String
+  description String?
+  amount      Decimal   @db.Decimal(10, 2)
+  date        DateTime  @db.Date
+  category    String?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  companies companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model invoices {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id     String    @db.Uuid
+  invoice_number String
+  client_name    String
+  client_email   String?
+  items          Json?     @default("[]")
+  subtotal       Decimal?  @db.Decimal(10, 2)
+  tax_rate       Decimal?  @default(0) @db.Decimal(5, 2)
+  total          Decimal?  @db.Decimal(10, 2)
+  status         String?   @default("draft")
+  due_date       DateTime? @db.Date
+  sent_at        DateTime? @db.Timestamptz(6)
+  paid_at        DateTime? @db.Timestamptz(6)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  companies companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+// ─── Worker Wallet ────────────────────────────────────────────────────────────
+// "Own it · grant it · read through it." The worker owns each thing once; a
+// `wallet_grants` row authorises a company to read the worker's LIVE values.
+// No snapshots / no per-company copies. See docs/WHITEFLEET_V1_UNDERSTANDING.md §10.5.
+
+/// A document the worker owns in their wallet, created from a catalogue
+/// (`document_library` rows flagged `wallet_eligible`). Worker-owned (global),
+/// shared with companies only via a `wallet_grants` row of purpose 'document'.
+model wallet_documents {
+  id                  BigInt   @id @default(autoincrement())
+  user_id             BigInt
+  document_library_id BigInt
+  /// Snapshots of the catalogue entry at save time (so the list renders without the catalogue).
+  category            String?  @db.VarChar(40)
+  name                String?
+  icon                String?
+  /// Source value for the masked list preview, computed at save time.
+  primary_value       String?
+  /// Filled catalogue field values, keyed by CatalogueField.key.
+  values              Json     @default("{}")
+  /// Supabase storage object path of an attached file (null if none).
+  upload_storage_key  String?
+  upload_name         String?
+  /// Trust level (V1: manual). pending → verified | rejected. AI statuses
+  /// (ai_verified / needs_review) are added later without a migration.
+  verification_status String    @default("pending") @db.VarChar(20)
+  /// 'human' (V1) | 'ai' (future).
+  verification_method String?   @db.VarChar(10)
+  /// 0..1 from a future AI pass; null for manual review.
+  verification_confidence Decimal? @db.Decimal
+  /// Reviewer (or AI) reason / note.
+  verification_notes  String?
+  /// Fields the reviewer (or future AI OCR) read off the document.
+  extracted_fields    Json?
+  verified_at         DateTime? @db.Timestamptz(6)
+  /// Platform staff id (V1) or model id (future) that set the status.
+  verified_by         String?   @db.VarChar(64)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  users            users            @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  document_library document_library @relation(fields: [document_library_id], references: [id], onUpdate: NoAction)
+
+  @@index([user_id])
+  @@index([verification_status])
+}
+
+/// Append-only consent log. One row each time a worker authorises a company to
+/// read a wallet `purpose`. Never hard-deleted — revoking sets `revoked_at`, so
+/// the history is the legal record of who was authorised, when, and until when.
+model wallet_grants {
+  id                  BigInt    @id @default(autoincrement())
+  /// The worker (grantor).
+  user_id             BigInt
+  /// The grantee company.
+  company_id          String    @db.Uuid
+  /// 'payroll' (bank/tax/super) | 'document' (a specific wallet_documents row).
+  purpose             String    @db.VarChar(24)
+  /// wallet_documents.id when purpose = 'document'; null for 'payroll'.
+  ref_id              BigInt?
+  granted_at          DateTime  @default(now()) @db.Timestamptz(6)
+  /// null = active grant. Set on revoke; the row is kept as the audit trail.
+  revoked_at          DateTime? @db.Timestamptz(6)
+  /// Version of the consent copy the worker saw (consent evidence).
+  prompt_copy_version String?   @db.VarChar(40)
+  granted_ip          String?   @db.VarChar(64)
+  granted_user_agent  String?   @db.VarChar(255)
+
+  users     users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  companies companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([company_id, purpose, revoked_at])
+  @@index([user_id, company_id, purpose])
+}

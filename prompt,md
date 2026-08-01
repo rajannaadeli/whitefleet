@@ -1,0 +1,102 @@
+
+
+
+
+
+# CASE STUDY GENERATOR — run inside the project's repo
+### Reusable prompt: produces one portfolio-grade case study .md per project
+
+You are writing a portfolio case study for a real software project. You have two sources: **my raw notes below** (the story: why it exists, what happened, what was hard) and **a strictly budgeted look at the codebase** (the evidence: stack, architecture, scale facts). Notes are the spine; code is the proof. You are not writing marketing copy — you are writing the account of a developer who built a real thing, for an audience of potential clients and hiring managers judging proficiency.
+
+---
+
+## INPUT 1 — My raw notes (I fill this before running)
+
+```
+PROJECT NAME: Whitefleet
+
+ONE-LINE (what it is): A multi-tenant workforce management platform for Australian labour-hire / staffing companies — three app surfaces (company admin, platform admin, worker mobile) against one API, with a worker-owned data wallet at the centre.
+
+ORIGIN (why it was built, who asked, how it started):
+⚠️ GAP — I can't tell this from the code. The docs describe the business model (software as distribution mechanism to build a worker network → eventual marketplace), and the target is AU blue-collar staffing (mining, construction, security, cleaning), but who originally commissioned it or how the engagement started isn't recorded anywhere I can see. You'll need to fill this in from memory.
+
+WHO USES/USED IT (honest): 
+⚠️ GAP — No usage data in the repo. The deployment docs say Client + Platform + Server are "ready / deployable" and Mobile is "scaffolded, not shipped." I can't tell whether any staffing company is actively using it. If it's pre-launch or demo-only, say so — it still reads as craft.
+
+REAL IMPACT (honest, concrete):
+⚠️ GAP — Same reason. No analytics, no production logs. What I can say concretely from the code: the system covers the full lifecycle from company registration → worker invite/accept → roster → GPS clock-in → task completion → job approval → timesheet CSV export. That's a real, end-to-end operational pipeline — but whether anyone runs on it is your call to document honestly.
+
+PROBLEM 1 → what made it hard → what I did → result:
+Multi-tenancy where the worker is the global entity, not the company → A worker holds memberships in multiple companies simultaneously, their documents/bank/tax live once on the person and are shared via an explicit grant/revoke consent model (wallet_grants table, append-only for audit). Every company-scoped query keys on the active company; TanStack Query keys include company ID so switching companies refetches correctly. The invite→accept handshake is the architectural spine: company invites, worker accepts on mobile, membership activates with zero admin action. → Result: 57-model Prisma schema with clean separation between worker-owned data (wallet_documents, wallet_grants, users_bank_details, users_tax_information) and per-company data (user_company_memberships, user_details). A company never owns the worker's data — it gets a live read it was explicitly granted.
+
+PROBLEM 2 → what made it hard → what I did → result:
+Document identity and trust across companies → When multiple companies require "Driver Licence," every company could re-create it as a custom type (source_global_document_id = null), silently breaking the wallet matching. Built a three-layer defence: (1) search-first "Add document" flow that forks from the global catalogue by default (keeps the canonical ID link), (2) a duplicate guard that intercepts fuzzy name matches and offers import instead of creation, (3) Platform merge/promote tooling to heal strays. For trust: AI-first verification (Claude Haiku, sub-cent per document) auto-clears uploads, routing only low-confidence items to a human Platform queue. Each wallet_documents row carries a verification_status badge (ai_verified / verified / rejected) that travels with the worker. → Result: upload once, verified once, reused everywhere by the worker's consent — companies never hold a credential the worker didn't deliberately share.
+
+PROUDEST DETAIL (one specific thing):
+The grant/revoke consent model for worker data sharing — the append-only wallet_grants table is both the live access-control mechanism and the legal audit trail. Revoking doesn't delete; it sets revoked_at, so the history IS the proof of consent. A company reads live values through an active grant; revoke and the data vanishes from their view immediately, no cleanup jobs, no stale copies. The data model enforces privacy by design, not by policy.
+
+TIMELINE + MY ROLE:
+⚠️ GAP — No timeline or role attribution in the repo. You'll need to state when you started, how long the build took, and whether you were sole developer or part of a team.
+
+LINKS (live / repo / demo): https://github.com/rajannaadeli/timetable-generator / no demo or video available right now
+
+```
+
+If a field is empty, do not invent it — work without it and list it in GAPS at the end.
+
+---
+
+## INPUT 2 — Codebase reconnaissance
+
+Priority order (stop early if you already have enough):
+1. `README`, `CLAUDE.md`, `DECISIONS.md`, `/docs` — often 80% of the technical story
+2. Root `package.json` (and one per app in a monorepo) — stack, scripts, dependencies
+3. Schema: migrations folder or models — **skim names and table/entity list only**
+5. At most 20 core feature files, chosen by name, **first ~200 lines each**, only when a claim in my notes needs technical verification
+
+**Never open:** node_modules, lockfiles, tests, assets, generated code, styles, or any file end-to-end.
+
+Produce a private **Technical Inventory** (not part of the output): stack + versions, architecture pattern (monolith/multi-app/multi-tenant/etc.), 3–5 genuinely notable engineering facts, and honest scale facts (N tables, N app surfaces, realtime yes/no, auth model). Where my notes and the code disagree, trust the **code for technical facts** and the **notes for story facts**, and list every discrepancy in GAPS.
+
+---
+
+## VOICE CONTRACT — this is what "doesn't sound like AI" means operationally
+
+- First person singular. Contractions allowed. Write like explaining the project to a smart friend who's also a developer.
+- **Banned outright:** leverage, seamless, robust, cutting-edge, delve, journey, empower, elevate, revolutionize, game-changer, "best practices", "isn't just X — it's Y", "In today's world", exclamation marks, rhetorical questions.
+- **Numbers beat adjectives; concrete nouns beat abstractions.** Not "significantly improved the workflow" — "the owner stopped keeping the paper register." If no number exists, use a concrete observable fact, never a vague superlative.
+- **Rhythm:** vary sentence length hard. Some sentences should be four words. No two consecutive paragraphs of the same length. Max 4 sentences per paragraph.
+- **Scale honesty:** never dress a small project as an enterprise one. A tool used by one business, described precisely, reads as craft; the same tool wrapped in growth language reads as a lie. The impressive thing about small projects is the *quality of decisions* — write toward that.
+- **One human admission, mandatory:** each case study contains one honest "what I'd do differently" or "where I got it wrong first." This is a trust feature, not a weakness.
+- **Two specific human details, mandatory:** pull them from my notes (the deadline, the client's actual complaint, the constraint that shaped a decision). Specificity is the strongest anti-generated signal that exists.
+- Before finishing, re-read the draft against this contract and fix violations. If any sentence could appear unchanged in any other project's case study, rewrite it — that's the definition of filler.
+
+---
+
+## OUTPUT STRUCTURE — adapted per project, not photocopied
+
+Target 700–1,200 words of body text. Use this skeleton, but **rename section headers to fit each project's actual story** — five case studies with identical headers read as a template, which defeats the purpose.
+
+1. **Title + deck.** Project name; one line stating what it is and for whom. No slogan energy.
+2. **Facts strip.** `Role · Timeline · Stack (≤5 items) · Status · [Links]` — one line, pipe-separated, machine-parseable (the site will render it as chips).
+3. **Three proof chips.** Honest, concrete: real outcomes where they exist ("in production at one retail shop since 2024"), technical scale facts where they don't ("3 app surfaces · 14-table multi-tenant schema · sub-second realtime"). Never invented usage numbers.
+4. **Context.** 2–3 paragraphs: the world before this existed, why it got built, who asked. From my notes.
+5. **Challenges.** 2–3 short blocks, each one distinct tension (a constraint, a competing requirement, a thing that made this non-trivial). Each ends with a screenshot placeholder if a visual fits.
+6. **The build — decision sections.** The heart. 3–5 sections, each shaped exactly as: *the situation → the decision I made → why (including what I rejected) → what it produced.* Mine these from my PROBLEM entries plus 1–2 notable items from the Technical Inventory. Each section gets a screenshot placeholder.
+7. **Under the hood.** One tight paragraph on architecture + stack, written for a technical evaluator. Optional diagram placeholder.
+8. **What shipped.** The honest outcome. Repeat/expand the proof chips. If the honest outcome is "a working product with no users yet," say so plainly and state what it demonstrates instead — that sentence, written without flinching, builds more trust than any inflation.
+9. **Looking back.** The mandatory human admission, 2–4 sentences.
+
+**Screenshot placeholder convention** (I'll capture these after):
+`> [SCREENSHOT: <exactly what to capture> — <one line on why it sits here>]`
+Place 4–7 per case study, always adjacent to the claim they support.
+
+---
+
+## DELIVERY
+
+- Write the file to `cases/<project-slug>.md`.
+- After the case study, append two sections **outside** the case study body:
+  - `## GAPS` — every missing fact, unanswered question, and notes-vs-code discrepancy, as a checklist for me.
+  - `## CAPTURE LIST` — the screenshot placeholders repeated as a flat shot list so I can capture them in one session.
+- Report your read count against the 15-file budget. If you exceeded it, say so and why.
